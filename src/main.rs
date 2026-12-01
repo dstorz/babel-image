@@ -43,30 +43,15 @@ fn main() {
 fn debug() {
     // LATER: I think there's a trait I can use to exclude this code, like #[config(Debug)] or something
     println!("REMOVE THIS BEFORE RELEASE");
-    let mut sample = String::new();
-    std::fs::File::open("sample2.txt")
-        .unwrap()
-        .read_to_string(&mut sample)
-        .unwrap();
-    let pixels = sample.trim().len();
-    println!("Total Pixels: {pixels}");
-    const RATIO: f32 = 8.5 / 11.0;
-    let width = (pixels as f32 * RATIO).sqrt().round() as u32;
-    let height = pixels as u32 / width;
-    println!("{width}x{height}");
 
-    // let pixels = pixels + 1; // round up to 3240
-    let mut width = 2;
-    loop {
-        if pixels % width == 0 {
-            let height = pixels / width;
-            println!("Possible size: {width}x{height}");
-        }
-        width += 1;
-        if width > pixels / 2 {
-            break;
-        }
-    }
+    simple_rgb('a');
+
+    let a = 0xab1234;
+    dbg!(&a);
+    let b = a & 0xff0000;
+    dbg!(&b);
+    let c = b >> 16;
+    dbg!(&c);
 }
 
 fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
@@ -86,12 +71,7 @@ fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
     // for each char
     // -- convert char to pixel color value
     // MAYBE: Seems like a candidate for optimization, joining these two iterators
-    let colors: Vec<image::Rgb<u8>> = blurb
-        .trim()
-        .chars()
-        .map(|c| convert(c))
-        .map(|c| image::Rgb(c.into()))
-        .collect();
+    let colors: Vec<image::Rgb<u8>> = blurb.trim().chars().map(|c| convert(c)).collect();
 
     // write pixels to image
     for (x, y, pixel) in image.enumerate_pixels_mut() {
@@ -106,14 +86,14 @@ fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
 
 /**
  * Converts a character in the Library of Babel character space
- * to an RGB color value.
+ * to an Rgb pixel.
  *
  * # Examples:
  * ```
- * assert_eq!((255, 255, 255), convert('a'))
+ * assert_eq!(image::Rgb<u8>(0, 0, 0)), convert(' '));
  * ```
  */
-fn convert(c: char) -> (u8, u8, u8) {
+fn convert(c: char) -> image::Rgb<u8> {
     /*
      * What strategy are we gonna use to convert characters to colors?
      *
@@ -123,15 +103,31 @@ fn convert(c: char) -> (u8, u8, u8) {
      * MAYBE: Expand function to accept a color mapping function
      */
 
+    // grayscale(c)
+    simple_rgb(c)
+}
+
+fn grayscale(c: char) -> image::Rgb<u8> {
     // for now, just give the byte value
     let t = normalize_char(c);
     let value = flat_lerp(0, 255, t);
-    // let value = flat_linear_transformation(u32::from(c), 32, 122, 0, 255);
-    (value as u8, value as u8, value as u8)
+
+    image::Rgb([value as u8, value as u8, value as u8])
 }
 
-fn write_image(pixel: (u32, u32, u32)) {
-    dbg!(&pixel);
+fn simple_rgb(c: char) -> image::Rgb<u8> {
+    let t = normalize_char(c);
+    // lerp to a value between 0 and the max of 6 bits
+    let value = flat_lerp(0, 0xffffff, t);
+
+    // each color is 2 bits of this value
+    let red = ((value & 0xff0000) >> 16) as u8;
+    let green = ((value & 0x00ff00) >> 8) as u8;
+    let blue = (value & 0x0000ff) as u8;
+
+    println!("RGB: {red} {green} {blue}");
+
+    image::Rgb([red, green, blue])
 }
 
 /**
