@@ -11,6 +11,18 @@
  * - - total of 26 + 3 = 29 possibilities. very small color space
  * - strategy to map characters to colors?
  *
+ * # Possible Canvas sizes
+ * 41x79 -- only exact fit
+ *
+ * (adding 1 px)
+ * Possible size: 20x162
+ * Possible size: 24x135
+ * Possible size: 27x120
+ * Possible size: 30x108
+ * Possible size: 36x90
+ * Possible size: 40x81
+ * Possible size: 45x72
+ * Possible size: 54x60
  */
 fn main() {
     debug();
@@ -27,15 +39,31 @@ fn main() {
 fn debug() {
     // LATER: I think there's a trait I can use to exclude this code, like #[config(Debug)] or something
     println!("REMOVE THIS BEFORE RELEASE");
+    use std::io::prelude::*;
+    let mut sample = String::new();
+    std::fs::File::open("sample2.txt")
+        .unwrap()
+        .read_to_string(&mut sample)
+        .unwrap();
+    let pixels = sample.trim().len();
+    println!("Total Pixels: {pixels}");
+    const RATIO: f32 = 8.5 / 11.0;
+    let width = (pixels as f32 * RATIO).sqrt().round() as u32;
+    let height = pixels as u32 / width;
+    println!("{width}x{height}");
 
-    println!(
-        "a: {}, z: {}, .: {}, ,: {}, <space>: {}",
-        u32::from('a'),
-        u32::from('z'),
-        u32::from('.'),
-        u32::from(','),
-        u32::from(' ')
-    );
+    // let pixels = pixels + 1; // round up to 3240
+    let mut width = 2;
+    loop {
+        if pixels % width == 0 {
+            let height = pixels / width;
+            println!("Possible size: {width}x{height}");
+        }
+        width += 1;
+        if width > pixels / 2 {
+            break;
+        }
+    }
 }
 
 fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
@@ -43,7 +71,7 @@ fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
     let Config { blurb } = config;
 
     // maybe: dynamically size based on blurb length?
-    const DIM: (usize, usize) = (85, 110);
+    const DIM: (usize, usize) = (41, 79);
 
     // open image file for writing
     // let image = image::new("output.png");
