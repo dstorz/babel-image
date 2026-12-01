@@ -1,8 +1,11 @@
 use image::{ImageBuffer, Rgb};
 use std::error::Error;
 
+pub mod resolution;
+
 // maybe: dynamically size based on blurb length?
-struct Dimensions {
+#[derive(Debug)]
+pub struct Dimensions {
     width: u32,
     height: u32,
 }
@@ -73,8 +76,6 @@ fn simple_rgb(c: char) -> Rgb<u8> {
     let red = ((value & 0xff0000) >> 16) as u8;
     let green = ((value & 0x00ff00) >> 8) as u8;
     let blue = (value & 0x0000ff) as u8;
-
-    println!("RGB: {red} {green} {blue}");
 
     Rgb([red, green, blue])
 }

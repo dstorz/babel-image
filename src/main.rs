@@ -15,6 +15,7 @@
 use std::io::prelude::*;
 
 fn main() {
+    debug();
     let args: Vec<String> = std::env::args().collect();
 
     let config = Config::build(&args);
@@ -23,6 +24,12 @@ fn main() {
         println!("Application Error: {e}");
         std::process::exit(1);
     }
+}
+
+fn debug() {
+    use babel_image::resolution::closest_resolution;
+
+    dbg!(closest_resolution(1200, 4.0 / 3.0));
 }
 
 struct Config {
