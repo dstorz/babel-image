@@ -4,10 +4,10 @@ use std::error::Error;
 pub mod resolution;
 
 // maybe: dynamically size based on blurb length?
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct Dimensions {
-    width: u32,
-    height: u32,
+    pub width: u32,
+    pub height: u32,
 }
 
 const DEFAULT_DIMENSIONS: Dimensions = Dimensions {
@@ -17,7 +17,10 @@ const DEFAULT_DIMENSIONS: Dimensions = Dimensions {
 
 pub fn write_to_png(blurb: String) -> Result<(), Box<dyn Error>> {
     // open image file for writing
-    let Dimensions { width, height } = DEFAULT_DIMENSIONS;
+    // let Dimensions { width, height } = DEFAULT_DIMENSIONS;
+    let Dimensions { width, height } =
+        resolution::closest_resolution(blurb.trim().chars().count() as u32, 8.5 / 11.0);
+    println!("Guessed {width}x{height}");
     let mut image = ImageBuffer::new(width, height);
 
     // for each char
@@ -40,10 +43,6 @@ pub fn write_to_png(blurb: String) -> Result<(), Box<dyn Error>> {
  * Converts a character in the Library of Babel character space
  * to an Rgb pixel.
  *
- * # Examples:
- * ```
- * assert_eq!(Rgb<u8>(0, 0, 0)), convert(' '));
- * ```
  */
 fn convert(c: char) -> Rgb<u8> {
     /*
@@ -84,16 +83,6 @@ fn simple_rgb(c: char) -> Rgb<u8> {
  * Move the `value` from one number range to its proportional location in
  * another number range. The result is a rational number so this function
  * truncates decimals.
- *
- * # Examples:
- * ```
- * let value = 578;
- * let (old_min, old_max) = (550, 1110);
- * let (new_min, new_max) = (0, 255);
- *
- * let result = flat_linear_transformation(value, old_min, old_max, new_min, new_max);
- * assert_eq!(result, 50);
- * ```
  */
 fn flat_linear_transformation(
     value: u32,
@@ -110,13 +99,6 @@ fn flat_linear_transformation(
 
 /**
  * Linear interpolation that always returns a whole number.
- *
- * # Examples:
- * ```
- * assert_eq!(flat_lerp(0, 10, 1.0), 10);
- * assert_eq!(flat_lerp(0, 10, 0.0), 0);
- * assert_eq!(flat_lerp(0, 10, 0.45), 5);
- * ```
  */
 fn flat_lerp(a: u32, b: u32, t: f32) -> u32 {
     let result = (b - a) as f32 * t;
@@ -125,13 +107,6 @@ fn flat_lerp(a: u32, b: u32, t: f32) -> u32 {
 
 /**
  * Returns the position of c within its character space as a number from 0.0 to 1.0.
- *
- * # Examples:
- * ```
- * assert_eq!(normalize_char(' '), 0.0);
- * assert_eq!(normalize_char('z'), 1.0);
- * assert_eq!(normalize_char('c'), 0.0);
- * ```
  */
 fn normalize_char(c: char) -> f32 {
     // Char space is a-z and .,<space>
@@ -151,4 +126,39 @@ fn normalize_char(c: char) -> f32 {
     };
 
     value / MAX_CHAR_RANGE
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn space_is_black() {
+        let result = convert(' ');
+        assert_eq!(result, Rgb([0_u8, 0_u8, 0_u8]));
+    }
+
+    #[test]
+    fn normalized_chars() {
+        assert_eq!(normalize_char(' '), 0.0);
+        assert_eq!(normalize_char('z'), 1.0);
+        assert_eq!(normalize_char('c'), 0.17857143);
+    }
+
+    #[test]
+    fn flat_lerps() {
+        assert_eq!(flat_lerp(0, 10, 1.0), 10);
+        assert_eq!(flat_lerp(0, 10, 0.0), 0);
+        assert_eq!(flat_lerp(0, 10, 0.45), 5);
+    }
+
+    #[test]
+    fn flat_linear_transformations() {
+        let value = 578;
+        let (old_min, old_max) = (550, 1110);
+        let (new_min, new_max) = (0, 255);
+
+        let result = flat_linear_transformation(value, old_min, old_max, new_min, new_max);
+        assert_eq!(result, 13);
+    }
 }

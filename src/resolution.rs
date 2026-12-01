@@ -5,12 +5,17 @@ use super::Dimensions;
  *
  * # Examples:
  * ```
+ * use babel_image::Dimensions;
+ * use babel_image::resolution::closest_resolution;
+ *
  * assert_eq!(closest_resolution(1200, 4.0/3.0), Dimensions { width: 40, height: 30});
  * ```
  */
 pub fn closest_resolution(size: u32, target_aspect_ratio: f32) -> Dimensions {
     // If the width of the exact target apsect ratio works, send that
-    let mut width = (size as f32 / target_aspect_ratio).sqrt().round() as u32;
+    let mut width = (size as f32 * target_aspect_ratio).sqrt().round() as u32;
+    dbg!(&size);
+    dbg!(&width);
     if size % width == 0 {
         return Dimensions {
             width,
@@ -54,4 +59,22 @@ pub fn closest_resolution(size: u32, target_aspect_ratio: f32) -> Dimensions {
 struct RatedDimensions {
     dimensions: Dimensions,
     distance: f32,
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn exact_match() {
+        let result = closest_resolution(1200, 4.0 / 3.0);
+
+        assert_eq!(
+            result,
+            Dimensions {
+                width: 40,
+                height: 30
+            }
+        );
+    }
 }
