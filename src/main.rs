@@ -24,6 +24,10 @@
  * Possible size: 45x72
  * Possible size: 54x60
  */
+
+use image::ImageBuffer;
+use std::io::prelude::*;
+
 fn main() {
     debug();
     let args: Vec<String> = std::env::args().collect();
@@ -39,7 +43,6 @@ fn main() {
 fn debug() {
     // LATER: I think there's a trait I can use to exclude this code, like #[config(Debug)] or something
     println!("REMOVE THIS BEFORE RELEASE");
-    use std::io::prelude::*;
     let mut sample = String::new();
     std::fs::File::open("sample2.txt")
         .unwrap()
@@ -68,20 +71,35 @@ fn debug() {
 
 fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
     // struct destructuring, for convenience
-    let Config { blurb } = config;
+    let Config { filename } = config;
+
+    // read in blurb
+    let mut blurb = String::new();
+    std::fs::File::open(filename)?.read_to_string(&mut blurb)?;
 
     // maybe: dynamically size based on blurb length?
-    const DIM: (usize, usize) = (41, 79);
+    const DIM: (u32, u32) = (41, 79);
 
     // open image file for writing
-    // let image = image::new("output.png");
+    let mut image = ImageBuffer::new(DIM.0, DIM.1);
 
     // for each char
     // -- convert char to pixel color value
-    // -- write pixel to image
-    for pixel in blurb.chars().map(|c| convert(c)) {
-        write_image(pixel);
+    // MAYBE: Seems like a candidate for optimization, joining these two iterators
+    let colors: Vec<image::Rgb<u8>> = blurb
+        .trim()
+        .chars()
+        .map(|c| convert(c))
+        .map(|c| image::Rgb(c.into()))
+        .collect();
+
+    // write pixels to image
+    for (x, y, pixel) in image.enumerate_pixels_mut() {
+        let index = (y * DIM.0 + x) as usize;
+        *pixel = colors[index];
     }
+
+    image.save("output.png")?;
 
     Ok(())
 }
@@ -95,7 +113,7 @@ fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
  * assert_eq!((255, 255, 255), convert('a'))
  * ```
  */
-fn convert(c: char) -> (u32, u32, u32) {
+fn convert(c: char) -> (u8, u8, u8) {
     /*
      * What strategy are we gonna use to convert characters to colors?
      *
@@ -109,7 +127,7 @@ fn convert(c: char) -> (u32, u32, u32) {
     let t = normalize_char(c);
     let value = flat_lerp(0, 255, t);
     // let value = flat_linear_transformation(u32::from(c), 32, 122, 0, 255);
-    (value, value, value)
+    (value as u8, value as u8, value as u8)
 }
 
 fn write_image(pixel: (u32, u32, u32)) {
@@ -180,17 +198,17 @@ fn normalize_char(c: char) -> f32 {
 }
 
 struct Config {
-    blurb: String,
+    filename: String,
 }
 
 impl Config {
     fn build(args: &Vec<String>) -> Self {
         if args.len() < 2 {
-            panic!("Usage: $ babel-image <text>");
+            panic!("Usage: $ babel-image <filename>");
         }
 
-        let blurb = String::from(&args[1]);
+        let filename = String::from(&args[1]);
 
-        Self { blurb }
+        Self { filename }
     }
 }
