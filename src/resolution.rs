@@ -1,6 +1,7 @@
 use super::Dimensions;
 
 const SEARCH_MARGIN: f32 = 0.3;
+const ACCEPTABLE_DISTANCE_MARGIN: f32 = 0.2;
 
 /**
  * Finds the closest resolution that matches the given aspect ratio, given a number of pixels.
@@ -32,7 +33,7 @@ pub fn closest_resolution(size: u32, target_aspect_ratio: f32) -> Dimensions {
 
     // max value of u8, should be plenty
     // let min_distance = 0xffffffff as f32;
-    while candidates.len() == 0 {
+    loop {
         for w in min_search_width..max_search_width {
             if size % w == 0 {
                 candidates.push(Dimensions {
@@ -42,26 +43,41 @@ pub fn closest_resolution(size: u32, target_aspect_ratio: f32) -> Dimensions {
             }
         }
         size += 1;
-    }
 
-    pick_closest(&mut candidates, target_aspect_ratio)
+        if let Some(result) = pick_closest(&mut candidates, target_aspect_ratio) {
+            return result;
+        }
+    }
 }
 
-fn pick_closest(candidates: &mut Vec<Dimensions>, target_aspect_ratio: f32) -> Dimensions {
+fn pick_closest(candidates: &mut Vec<Dimensions>, target_aspect_ratio: f32) -> Option<Dimensions> {
+    if candidates.len() == 0 {
+        return None;
+    }
+
     // If there are multiple exact matches, pick the one with the shortest
     // distance to target aspect ratio.
     candidates.sort_by(|a, b| {
-        let dist_a = (target_aspect_ratio - (a.width as f32 / a.height as f32)).abs();
-        let dist_b = (target_aspect_ratio - (b.width as f32 / b.height as f32)).abs();
+        let dist_a = dist_from_ratio(a, target_aspect_ratio);
+        let dist_b = dist_from_ratio(b, target_aspect_ratio);
 
         dist_a.total_cmp(&dist_b)
     });
 
     dbg!(&candidates);
 
-    Dimensions {
-        ..*candidates.first().expect("should have a first element")
+    let winner = candidates.first().expect("should have a first element");
+    let margin = dist_from_ratio(winner, target_aspect_ratio) / target_aspect_ratio;
+
+    if margin > ACCEPTABLE_DISTANCE_MARGIN {
+        return None;
     }
+
+    Some(Dimensions { ..*winner })
+}
+
+fn dist_from_ratio(d: &Dimensions, target: f32) -> f32 {
+    (target - (d.width as f32 / d.height as f32)).abs()
 }
 
 #[cfg(test)]
@@ -88,8 +104,8 @@ mod test {
         assert_eq!(
             result,
             Dimensions {
-                width: 41,
-                height: 79,
+                width: 54,
+                height: 60,
             }
         );
     }
@@ -128,7 +144,7 @@ mod test {
 
         let expected = Dimensions { ..candidates[1] };
 
-        let result = pick_closest(&mut candidates, target);
+        let result = pick_closest(&mut candidates, target).unwrap();
 
         assert_eq!(result, expected);
     }

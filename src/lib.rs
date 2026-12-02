@@ -2,6 +2,7 @@ use image::{ImageBuffer, Rgb};
 use std::error::Error;
 
 pub mod resolution;
+const FALLBACK_COLOR: Rgb<u8> = Rgb([0_u8, 0_u8, 0_u8]);
 
 // maybe: dynamically size based on blurb length?
 #[derive(Debug, PartialEq)]
@@ -37,7 +38,8 @@ pub fn write_to_png(blurb: String) -> Result<(), Box<dyn Error>> {
     // write pixels to image
     for (x, y, pixel) in image.enumerate_pixels_mut() {
         let index = (y * width + x) as usize;
-        *pixel = colors[index];
+        let color = colors.get(index).unwrap_or(&FALLBACK_COLOR);
+        *pixel = *color;
     }
 
     image.save("output.png")?;
