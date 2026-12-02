@@ -25,9 +25,10 @@ pub fn closest_resolution(size: u32, target_aspect_ratio: f32) -> Dimensions {
 
     // Starting from 80% of the perfect width, find any resolutions
     // that use all pixels exactly and pick the best one.
-    width -= (width as f32 * 0.8).round() as u32;
+    width = (width as f32 * 0.8).round() as u32;
+    let max_search_width = (width as f32 * 1.2).round() as u32;
     let mut candidates = Vec::new();
-    while width < size / 2 {
+    while width < max_search_width {
         if size % width == 0 {
             let height = size / width;
             let distance = target_aspect_ratio - (width as f32 / height as f32);
@@ -44,9 +45,21 @@ pub fn closest_resolution(size: u32, target_aspect_ratio: f32) -> Dimensions {
         panic!("Figure out what to do if no exact matches exist");
     }
 
+    pick_winner(&mut candidates)
+}
+
+#[derive(Debug)]
+struct RatedDimensions {
+    dimensions: Dimensions,
+    distance: f32,
+}
+
+fn pick_winner(candidates: &mut Vec<RatedDimensions>) -> Dimensions {
     // If there are multiple exact matches, pick the one with the shortest
     // distance to target aspect ratio.
-    candidates.sort_by(|a, b| a.distance.total_cmp(&b.distance));
+    candidates.sort_by(|a, b| a.distance.abs().total_cmp(&b.distance.abs()));
+
+    dbg!(&candidates);
 
     Dimensions {
         ..candidates
@@ -54,11 +67,6 @@ pub fn closest_resolution(size: u32, target_aspect_ratio: f32) -> Dimensions {
             .expect("should have a first element")
             .dimensions
     }
-}
-
-struct RatedDimensions {
-    dimensions: Dimensions,
-    distance: f32,
 }
 
 #[cfg(test)]
@@ -76,5 +84,70 @@ mod test {
                 height: 30
             }
         );
+    }
+
+    #[test]
+    fn sample_page() {
+        let result = closest_resolution(3239, 8.5 / 11.0);
+
+        assert_eq!(
+            result,
+            Dimensions {
+                width: 41,
+                height: 79,
+            }
+        );
+    }
+
+    #[test]
+    fn one_off_from_sample_page() {
+        let result = closest_resolution(3240, 8.5 / 11.0);
+
+        assert_eq!(
+            result,
+            Dimensions {
+                width: 45,
+                height: 72,
+            }
+        );
+    }
+
+    #[test]
+    fn can_pick_winner_with_negative_distance() {
+        let a = Dimensions {
+            width: 1,
+            height: 1,
+        };
+
+        let b = Dimensions {
+            width: 2,
+            height: 2,
+        };
+
+        let c = Dimensions {
+            width: 3,
+            height: 3,
+        };
+
+        let expected = Dimensions { ..c };
+
+        let mut candidates = vec![
+            RatedDimensions {
+                dimensions: a,
+                distance: 2.0,
+            },
+            RatedDimensions {
+                dimensions: b,
+                distance: -3.0,
+            },
+            RatedDimensions {
+                dimensions: c,
+                distance: 0.0,
+            },
+        ];
+
+        let result = pick_winner(&mut candidates);
+
+        assert_eq!(result, expected);
     }
 }
