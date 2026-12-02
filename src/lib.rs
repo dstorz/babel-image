@@ -10,6 +10,12 @@ pub struct Dimensions {
     pub height: u32,
 }
 
+impl Dimensions {
+    pub fn new(width: u32, height: u32) -> Self {
+        Self { width, height }
+    }
+}
+
 const DEFAULT_DIMENSIONS: Dimensions = Dimensions {
     width: 41,
     height: 79,

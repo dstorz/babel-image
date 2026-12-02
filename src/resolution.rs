@@ -1,5 +1,7 @@
 use super::Dimensions;
 
+const SEARCH_MARGIN: f32 = 0.3;
+
 /**
  * Finds the closest resolution that matches the given aspect ratio, given a number of pixels.
  *
@@ -13,9 +15,8 @@ use super::Dimensions;
  */
 pub fn closest_resolution(size: u32, target_aspect_ratio: f32) -> Dimensions {
     // If the width of the exact target apsect ratio works, send that
-    let mut width = (size as f32 * target_aspect_ratio).sqrt().round() as u32;
-    dbg!(&size);
-    dbg!(&width);
+    let mut size = size;
+    let width = (size as f32 * target_aspect_ratio).sqrt().round() as u32;
     if size % width == 0 {
         return Dimensions {
             width,
@@ -25,20 +26,22 @@ pub fn closest_resolution(size: u32, target_aspect_ratio: f32) -> Dimensions {
 
     // Starting from 80% of the perfect width, find any resolutions
     // that use all pixels exactly and pick the best one.
-    width = (width as f32 * 0.8).round() as u32;
-    let max_search_width = (width as f32 * 1.2).round() as u32;
+    let min_search_width = (width as f32 * (1.0 - SEARCH_MARGIN)).round() as u32;
+    let max_search_width = (width as f32 * (1.0 + SEARCH_MARGIN)).round() as u32;
     let mut candidates = Vec::new();
-    for w in width..max_search_width {
-        if size % w == 0 {
-            candidates.push(Dimensions {
-                width: w,
-                height: size / w,
-            });
-        }
-    }
 
-    if candidates.len() == 0 {
-        panic!("Figure out what to do if no exact matches exist");
+    // max value of u8, should be plenty
+    // let min_distance = 0xffffffff as f32;
+    while candidates.len() == 0 {
+        for w in min_search_width..max_search_width {
+            if size % w == 0 {
+                candidates.push(Dimensions {
+                    width: w,
+                    height: size / w,
+                });
+            }
+        }
+        size += 1;
     }
 
     pick_closest(&mut candidates, target_aspect_ratio)
@@ -98,8 +101,8 @@ mod test {
         assert_eq!(
             result,
             Dimensions {
-                width: 45,
-                height: 72,
+                width: 54,
+                height: 60,
             }
         );
     }
@@ -128,5 +131,22 @@ mod test {
         let result = pick_closest(&mut candidates, target);
 
         assert_eq!(result, expected);
+    }
+
+    #[test]
+    fn can_find_closest_when_no_factors_in_range() {
+        /* That is, if the given size cannot be even divided by any
+         * numbers in the range of ideal_width +/- `SEARCH_MARGIN` (top of file)
+         *
+         * In that case, padding pixels are added until a match can be found
+         */
+        let target = 11.0 / 9.0;
+
+        // prime number size
+        let size = 97;
+
+        let result = closest_resolution(size, target);
+
+        assert_eq!(result, Dimensions::new(11, 9));
     }
 }
