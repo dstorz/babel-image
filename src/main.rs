@@ -1,24 +1,23 @@
-/** Converts a page of a book from the Library of Babel to an image.
- *
- * https://libraryofbabel.info/
- *
- * # Usage:
- * ```
- * $ babel-image <filename>
- * ```
- * where `filename` is a plain text file that is a full page from
- * the Library of Babel verbatim (including any trailing spaces).
- *
- * # Output:
- * Outputs to `output.png`.
- */
+use clap::Parser;
 use std::io::prelude::*;
+
+/// Convert text from the Library of Babel to an image
+#[derive(Debug, Parser)]
+#[command(version, about)]
+struct Config {
+    /// Text file to create the image from
+    filename: String,
+    // MAYBE: more options
+    // resolution
+    // portrait vs landscape
+    // url to LoB page/book
+    // pick color mapping strategy
+    // helper flag that opens the Library
+}
 
 fn main() {
     debug();
-    let args: Vec<String> = std::env::args().collect();
-
-    let config = Config::build(&args);
+    let config = Config::parse();
 
     if let Err(e) = run(config) {
         println!("Application Error: {e}");
@@ -32,25 +31,9 @@ fn debug() {
     dbg!(closest_resolution(1200, 4.0 / 3.0));
 }
 
-struct Config {
-    filename: String,
-}
-
-impl Config {
-    fn build(args: &Vec<String>) -> Self {
-        if args.len() < 2 {
-            panic!("Usage: $ babel-image <filename>");
-        }
-
-        let filename = String::from(&args[1]);
-
-        Self { filename }
-    }
-}
-
 fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
     // struct destructuring, for convenience
-    let Config { filename } = config;
+    let Config { filename, .. } = config;
 
     // read in blurb
     let mut blurb = String::new();
