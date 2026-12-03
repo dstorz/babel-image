@@ -13,9 +13,16 @@ impl Dimensions {
     }
 }
 
+/// Basic dimensions for image output.
+/// Maintains 8.5:11 ratio while using all characters from a page.
 const DEFAULT_DIMENSIONS: Dimensions = Dimensions {
     width: 41,
     height: 79,
+};
+/// A page from the Library of Babel is always 80x40 chars.
+const CANON_DIMENSIONS: Dimensions = Dimensions {
+    width: 80,
+    height: 40,
 };
 
 /**

@@ -4,13 +4,21 @@ use image::{Pixel, Rgb};
 
 const CHAR_SPACE: &str = " ,.abcdefghijklmnopqrstuvwxyz";
 
-fn build_color_map() -> Vec<(char, Rgb<u8>)> {
-    CHAR_SPACE.chars().map(|c| (c, simple_rgb(c))).collect()
+/// Creates a color map, sorted by pixel value.
+fn build_color_map() -> Vec<(char, Rgb<u8>, u32)> {
+    let mut color_map: Vec<(char, Rgb<u8>, u32)> = CHAR_SPACE
+        .chars()
+        .map(|c| {
+            let color = simple_rgb(c);
+            let value = px_value(color);
+            (c, color, value)
+        })
+        .collect();
+
+    color_map.sort_by(|a, b| a.2.cmp(&b.2));
+    color_map
 }
 
-// const COLOR_MAP: Vec<> = CHAR_SPACE.chars().map(|c| {
-//     (c, )
-// });
 // const OUTPUT_DIMENSIONS: Dimensions;
 
 pub fn image_to_text(filepath: &str) -> String {
@@ -20,16 +28,13 @@ pub fn image_to_text(filepath: &str) -> String {
     // resize to output resolution
 }
 
-fn px_dist(a: Rgb<u8>, b: Rgb<u8>) -> u32 {
+fn px_value(a: Rgb<u8>) -> u32 {
     let a_colors: Vec<u32> = a.channels().iter().map(|&x| u32::from(x)).collect();
-    let a_value = (a_colors[0] << 16) + (a_colors[1] << 8) + a_colors[2];
-    dbg!(&a_value);
+    (a_colors[0] << 16) + (a_colors[1] << 8) + a_colors[2]
+}
 
-    let b_colors: Vec<u32> = b.channels().iter().map(|&x| u32::from(x)).collect();
-    let b_value = (b_colors[0] << 16) + (b_colors[1] << 8) + b_colors[2];
-    dbg!(&b_value);
-
-    a_value.abs_diff(b_value)
+fn px_dist(a: Rgb<u8>, b: Rgb<u8>) -> u32 {
+    px_value(a).abs_diff(px_value(b))
 }
 
 fn pixel_to_char(px: Rgb<u8>) -> char {
@@ -39,6 +44,13 @@ fn pixel_to_char(px: Rgb<u8>) -> char {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn value_of_pixel() {
+        let result = px_value(Rgb([0, 0, 1]));
+
+        assert_eq!(result, 1);
+    }
 
     #[test]
     fn dist_of_same_pixel_is_zero() {
