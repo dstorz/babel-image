@@ -3,19 +3,22 @@ use std::error::Error;
 
 pub mod inverse;
 pub mod resolution;
+
+const DEFAULT_ASPECT_RATIO: f32 = 8.5 / 11.0;
 const COLOR_FALLBACK: Rgb<u8> = Rgb([0_u8, 0_u8, 0_u8]);
 const NORMALIZED_CHAR_FALLBACK: f32 = 0.0;
 
-pub fn write_to_png(blurb: String) -> Result<(), Box<dyn Error>> {
-    // open image file for writing
-    // let Dimensions { width, height } = DEFAULT_DIMENSIONS;
-    let resolution::Dimensions { width, height } =
-        resolution::closest_resolution(blurb.trim().chars().count() as u32, 8.5 / 11.0);
+pub fn write_to_png(
+    blurb: String,
+    resolution: Option<resolution::Dimensions>,
+) -> Result<(), Box<dyn Error>> {
+    // Use given resolution or the closest fit to the default aspect ratio
+    let resolution::Dimensions { width, height } = resolution.unwrap_or(
+        resolution::closest_resolution(blurb.trim().chars().count() as u32, DEFAULT_ASPECT_RATIO),
+    );
     dbg!("Guessed {width}x{height}");
     let mut image = ImageBuffer::new(width, height);
 
-    // for each char
-    // -- convert char to pixel color value
     // MAYBE: Seems like a candidate for optimization, joining these two iterators
     let colors: Vec<Rgb<u8>> = blurb.trim().chars().map(|c| convert(c)).collect();
 

@@ -56,7 +56,7 @@ fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
     let mut blurb = String::new();
     std::fs::File::open(filename)?.read_to_string(&mut blurb)?;
 
-    babel_image::write_to_png(blurb)?;
+    babel_image::write_to_png(blurb, None)?;
 
     Ok(())
 }

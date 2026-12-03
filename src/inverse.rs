@@ -1,4 +1,4 @@
-use super::resolution::CANON_DIMENSIONS;
+use super::resolution::{CANON_DIMENSIONS, Dimensions};
 use super::simple_rgb;
 use image::{ImageReader, Pixel, Rgb};
 use std::error::Error;
@@ -32,6 +32,16 @@ pub fn image_to_text(filepath: &str) -> Result<String, Box<dyn Error>> {
     };
 
     let text: String = img.pixels().map(pixel_to_char).collect();
+
+    //temp
+    use super::write_to_png;
+    write_to_png(
+        text.clone(),
+        Some(Dimensions {
+            width: 750,
+            height: 500,
+        }),
+    )?;
 
     Ok(text)
 }
