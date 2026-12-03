@@ -20,7 +20,7 @@ const DEFAULT_DIMENSIONS: Dimensions = Dimensions {
     height: 79,
 };
 /// A page from the Library of Babel is always 80x40 chars.
-const CANON_DIMENSIONS: Dimensions = Dimensions {
+pub const CANON_DIMENSIONS: Dimensions = Dimensions {
     width: 80,
     height: 40,
 };

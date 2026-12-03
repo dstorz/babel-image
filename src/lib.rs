@@ -3,7 +3,8 @@ use std::error::Error;
 
 pub mod inverse;
 pub mod resolution;
-const FALLBACK_COLOR: Rgb<u8> = Rgb([0_u8, 0_u8, 0_u8]);
+const COLOR_FALLBACK: Rgb<u8> = Rgb([0_u8, 0_u8, 0_u8]);
+const NORMALIZED_CHAR_FALLBACK: f32 = 0.0;
 
 pub fn write_to_png(blurb: String) -> Result<(), Box<dyn Error>> {
     // open image file for writing
@@ -21,7 +22,7 @@ pub fn write_to_png(blurb: String) -> Result<(), Box<dyn Error>> {
     // write pixels to image
     for (x, y, pixel) in image.enumerate_pixels_mut() {
         let index = (y * width + x) as usize;
-        let color = colors.get(index).unwrap_or(&FALLBACK_COLOR);
+        let color = colors.get(index).unwrap_or(&COLOR_FALLBACK);
         *pixel = *color;
     }
 
@@ -113,7 +114,9 @@ fn normalize_char(c: char) -> f32 {
         -62.0 => 0.0,
         -50.0 => 1.0,
         -48.0 => 2.0,
-        _ => value,
+        3.0..=28.0 => value,
+        // safety fallback; disallowed characters just become black
+        _ => NORMALIZED_CHAR_FALLBACK,
     };
 
     value / MAX_CHAR_RANGE
@@ -151,5 +154,13 @@ mod test {
 
         let result = flat_linear_transformation(value, old_min, old_max, new_min, new_max);
         assert_eq!(result, 13);
+    }
+
+    #[test]
+    fn out_of_range_char_normalizes_to_default() {
+        // capital letters are not in the char space
+        let result = normalize_char('H');
+
+        assert_eq!(result, NORMALIZED_CHAR_FALLBACK);
     }
 }

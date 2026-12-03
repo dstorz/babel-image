@@ -1,4 +1,4 @@
-use super::resolution::Dimensions;
+use super::resolution::CANON_DIMENSIONS;
 use super::simple_rgb;
 use image::{Pixel, Rgb};
 
