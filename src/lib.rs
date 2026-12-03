@@ -1,33 +1,16 @@
 use image::{ImageBuffer, Rgb};
 use std::error::Error;
 
+pub mod inverse;
 pub mod resolution;
 const FALLBACK_COLOR: Rgb<u8> = Rgb([0_u8, 0_u8, 0_u8]);
-
-// maybe: dynamically size based on blurb length?
-#[derive(Debug, PartialEq)]
-pub struct Dimensions {
-    pub width: u32,
-    pub height: u32,
-}
-
-impl Dimensions {
-    pub fn new(width: u32, height: u32) -> Self {
-        Self { width, height }
-    }
-}
-
-const DEFAULT_DIMENSIONS: Dimensions = Dimensions {
-    width: 41,
-    height: 79,
-};
 
 pub fn write_to_png(blurb: String) -> Result<(), Box<dyn Error>> {
     // open image file for writing
     // let Dimensions { width, height } = DEFAULT_DIMENSIONS;
-    let Dimensions { width, height } =
+    let resolution::Dimensions { width, height } =
         resolution::closest_resolution(blurb.trim().chars().count() as u32, 8.5 / 11.0);
-    println!("Guessed {width}x{height}");
+    dbg!("Guessed {width}x{height}");
     let mut image = ImageBuffer::new(width, height);
 
     // for each char

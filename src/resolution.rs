@@ -1,15 +1,29 @@
-use super::Dimensions;
-
 const SEARCH_MARGIN: f32 = 0.3;
 const ACCEPTABLE_DISTANCE_MARGIN: f32 = 0.2;
+
+#[derive(Debug, PartialEq)]
+pub struct Dimensions {
+    pub width: u32,
+    pub height: u32,
+}
+
+impl Dimensions {
+    pub fn new(width: u32, height: u32) -> Self {
+        Self { width, height }
+    }
+}
+
+const DEFAULT_DIMENSIONS: Dimensions = Dimensions {
+    width: 41,
+    height: 79,
+};
 
 /**
  * Finds the closest resolution that matches the given aspect ratio, given a number of pixels.
  *
  * # Examples:
  * ```
- * use babel_image::Dimensions;
- * use babel_image::resolution::closest_resolution;
+ * use babel_image::resolution::{Dimensions, closest_resolution};
  *
  * assert_eq!(closest_resolution(1200, 4.0/3.0), Dimensions { width: 40, height: 30});
  * ```
