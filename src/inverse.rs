@@ -1,6 +1,7 @@
 use super::resolution::CANON_DIMENSIONS;
 use super::simple_rgb;
-use image::{Pixel, Rgb};
+use image::{ImageReader, Pixel, Rgb};
+use std::error::Error;
 
 const CHAR_SPACE: &str = " ,.abcdefghijklmnopqrstuvwxyz";
 
@@ -10,7 +11,7 @@ fn build_color_map() -> Vec<(char, Rgb<u8>, u32)> {
         .chars()
         .map(|c| {
             let color = simple_rgb(c);
-            let value = px_value(color);
+            let value = px_value(&color);
             (c, color, value)
         })
         .collect();
@@ -19,26 +20,62 @@ fn build_color_map() -> Vec<(char, Rgb<u8>, u32)> {
     color_map
 }
 
-// const OUTPUT_DIMENSIONS: Dimensions;
+pub fn image_to_text(filepath: &str) -> Result<String, Box<dyn Error>> {
+    let img = ImageReader::open(filepath)?.decode()?;
 
-pub fn image_to_text(filepath: &str) -> String {
-    unimplemented!()
-    // read image
-    // fit to aspect ratio
-    // resize to output resolution
+    // TODO: fit to aspect ratio
+    // TODO: resize to output resolution
+
+    // map pixels to chars
+    let Some(img) = img.as_rgb8() else {
+        return Err("Could not convert image to rgb8".into());
+    };
+
+    let text: String = img.pixels().map(pixel_to_char).collect();
+
+    Ok(text)
 }
 
-fn px_value(a: Rgb<u8>) -> u32 {
+fn px_value(a: &Rgb<u8>) -> u32 {
     let a_colors: Vec<u32> = a.channels().iter().map(|&x| u32::from(x)).collect();
     (a_colors[0] << 16) + (a_colors[1] << 8) + a_colors[2]
 }
 
-fn px_dist(a: Rgb<u8>, b: Rgb<u8>) -> u32 {
+fn px_dist(a: &Rgb<u8>, b: &Rgb<u8>) -> u32 {
     px_value(a).abs_diff(px_value(b))
 }
 
-fn pixel_to_char(px: Rgb<u8>) -> char {
-    unimplemented!()
+fn pixel_to_char(px: &Rgb<u8>) -> char {
+    // easy optimization: build this a layer up and pass it in
+    let color_map = build_color_map();
+    let target_value = px_value(&px);
+
+    let mut map = &color_map[..];
+
+    // Binary search to find the closest match
+    // (returns via break)
+    loop {
+        let n = map.len() / 2;
+        let (c, _, value) = map[n];
+        if target_value == value {
+            break c;
+        } else if map.len() <= 3 {
+            let mut out = c;
+            let mut shortest_distance = u32::MAX;
+            for (c, _, value) in map {
+                let distance = target_value.abs_diff(*value);
+                if distance < shortest_distance {
+                    shortest_distance = distance;
+                    out = *c;
+                }
+            }
+            break out;
+        } else if target_value < value {
+            map = &map[0..n];
+        } else {
+            map = &map[n + 1..];
+        }
+    }
 }
 
 #[cfg(test)]
@@ -47,22 +84,39 @@ mod test {
 
     #[test]
     fn value_of_pixel() {
-        let result = px_value(Rgb([0, 0, 1]));
+        let result = px_value(&Rgb([0, 0, 1]));
 
         assert_eq!(result, 1);
     }
 
     #[test]
     fn dist_of_same_pixel_is_zero() {
-        let result = px_dist(Rgb([10, 10, 10]), Rgb([10, 10, 10]));
+        let result = px_dist(&Rgb([10, 10, 10]), &Rgb([10, 10, 10]));
 
         assert_eq!(result, 0);
     }
 
     #[test]
     fn dist_between_pixels() {
-        let result = px_dist(Rgb([0xff, 0xff, 0xff]), Rgb([0xff, 0xff, 0xfe]));
+        let result = px_dist(&Rgb([0xff, 0xff, 0xff]), &Rgb([0xff, 0xff, 0xfe]));
 
         assert_eq!(result, 1);
+    }
+
+    #[test]
+    #[ignore] // takes a few seconds
+    fn can_turn_image_into_text() {
+        let result = image_to_text("grand_rapids.jpg");
+
+        assert!(result.unwrap().starts_with('.'));
+    }
+
+    #[test]
+    fn can_match_pixel_to_nearest_char() {
+        let px = Rgb([0xfe, 0xfe, 0xee]);
+
+        let result = pixel_to_char(&px);
+
+        assert_eq!(result, 'z');
     }
 }
