@@ -16,7 +16,6 @@ pub fn write_to_png(
     let resolution::Dimensions { width, height } = resolution.unwrap_or(
         resolution::closest_resolution(blurb.trim().chars().count() as u32, DEFAULT_ASPECT_RATIO),
     );
-    dbg!("Guessed {width}x{height}");
     let mut image = ImageBuffer::new(width, height);
 
     // MAYBE: Seems like a candidate for optimization, joining these two iterators

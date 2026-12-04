@@ -1,6 +1,6 @@
 use super::resolution::{CANON_DIMENSIONS, Dimensions, fit_in_aspect_ratio};
 use super::simple_rgb;
-use image::ImageFormat::WebP;
+use image::imageops::FilterType;
 use image::{DynamicImage, ImageReader, Pixel, Rgb};
 use std::error::Error;
 
@@ -24,9 +24,9 @@ fn build_color_map() -> Vec<(char, Rgb<u8>, u32)> {
 pub fn image_to_text(filepath: &str) -> Result<String, Box<dyn Error>> {
     let mut img = ImageReader::open(filepath)?.decode()?;
 
-    // TODO: fit to aspect ratio
-    let img = center_crop(&mut img);
-    // TODO: resize to output resolution
+    // crop and resize to our target dimensions
+    img = center_crop(&mut img);
+    img = resize(&mut img);
 
     // map pixels to chars
     let Some(img) = img.as_rgb8() else {
@@ -36,14 +36,9 @@ pub fn image_to_text(filepath: &str) -> Result<String, Box<dyn Error>> {
     let text: String = img.pixels().map(pixel_to_char).collect();
 
     //temp
+    println!("{text}");
     use super::write_to_png;
-    write_to_png(
-        text.clone(),
-        Some(Dimensions {
-            width: 750,
-            height: 500,
-        }),
-    )?;
+    write_to_png(text.clone(), Some(CANON_DIMENSIONS))?;
 
     Ok(text)
 }
@@ -99,6 +94,18 @@ fn center_crop(img: &mut DynamicImage) -> DynamicImage {
     img.crop(x_offset, y_offset, cropped_dims.width, cropped_dims.height)
 }
 
+fn resize(img: &mut DynamicImage) -> DynamicImage {
+    // resize() preserves the source aspect ratio. resize_exact() does not
+    // we are safe to use resize() because we crop to the intended aspect ratio,
+    // but resize_exact lets us unit test without setting up a test image that's already
+    // in the canon ratio
+    img.resize_exact(
+        CANON_DIMENSIONS.width,
+        CANON_DIMENSIONS.height,
+        FilterType::Gaussian,
+    )
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -129,7 +136,10 @@ mod test {
     fn can_turn_image_into_text() {
         let result = image_to_text("grand_rapids.jpg");
 
-        assert!(result.unwrap().starts_with('.'));
+        let result = result.unwrap();
+
+        assert!(result.starts_with('c'));
+        assert_eq!(result.chars().count(), 80 * 40);
     }
 
     #[test]
@@ -152,5 +162,18 @@ mod test {
 
         assert_eq!(result.width(), 750);
         assert_eq!(result.height(), 375);
+    }
+
+    #[test]
+    fn resize_to_canon() {
+        let mut image = ImageReader::open("grand_rapids.jpg")
+            .expect("")
+            .decode()
+            .expect("");
+
+        let result = resize(&mut image);
+
+        assert_eq!(result.width(), 80);
+        assert_eq!(result.height(), 40);
     }
 }
