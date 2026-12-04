@@ -1,6 +1,7 @@
-use super::resolution::{CANON_DIMENSIONS, Dimensions};
+use super::resolution::{CANON_DIMENSIONS, Dimensions, fit_in_aspect_ratio};
 use super::simple_rgb;
-use image::{ImageReader, Pixel, Rgb};
+use image::ImageFormat::WebP;
+use image::{DynamicImage, ImageReader, Pixel, Rgb};
 use std::error::Error;
 
 const CHAR_SPACE: &str = " ,.abcdefghijklmnopqrstuvwxyz";
@@ -21,9 +22,10 @@ fn build_color_map() -> Vec<(char, Rgb<u8>, u32)> {
 }
 
 pub fn image_to_text(filepath: &str) -> Result<String, Box<dyn Error>> {
-    let img = ImageReader::open(filepath)?.decode()?;
+    let mut img = ImageReader::open(filepath)?.decode()?;
 
     // TODO: fit to aspect ratio
+    let img = center_crop(&mut img);
     // TODO: resize to output resolution
 
     // map pixels to chars
@@ -88,6 +90,15 @@ fn pixel_to_char(px: &Rgb<u8>) -> char {
     }
 }
 
+fn center_crop(img: &mut DynamicImage) -> DynamicImage {
+    let source_dims = Dimensions::new(img.width(), img.height());
+    let cropped_dims = fit_in_aspect_ratio(&source_dims, CANON_DIMENSIONS.aspect_ratio());
+    let x_offset = (source_dims.width - cropped_dims.width) / 2;
+    let y_offset = (source_dims.height - cropped_dims.height) / 2;
+
+    img.crop(x_offset, y_offset, cropped_dims.width, cropped_dims.height)
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -128,5 +139,18 @@ mod test {
         let result = pixel_to_char(&px);
 
         assert_eq!(result, 'z');
+    }
+
+    #[test]
+    fn center_crop_image() {
+        let mut image = ImageReader::open("grand_rapids.jpg")
+            .expect("")
+            .decode()
+            .expect("");
+
+        let result = center_crop(&mut image);
+
+        assert_eq!(result.width(), 750);
+        assert_eq!(result.height(), 375);
     }
 }

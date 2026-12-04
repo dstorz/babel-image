@@ -11,6 +11,10 @@ impl Dimensions {
     pub fn new(width: u32, height: u32) -> Self {
         Self { width, height }
     }
+
+    pub fn aspect_ratio(&self) -> f32 {
+        self.width as f32 / self.height as f32
+    }
 }
 
 /// Basic dimensions for image output.
@@ -101,6 +105,21 @@ fn dist_from_ratio(d: &Dimensions, target: f32) -> f32 {
     (target - (d.width as f32 / d.height as f32)).abs()
 }
 
+pub fn fit_in_aspect_ratio(source: &Dimensions, target_aspect_ratio: f32) -> Dimensions {
+    let mut width = source.width;
+    let mut height = source.height;
+
+    if target_aspect_ratio > 1.0 {
+        // landscape
+        height = (width as f32 / target_aspect_ratio) as u32;
+    } else {
+        // portrait
+        width = (height as f32 * target_aspect_ratio) as u32;
+    }
+
+    Dimensions::new(width, height)
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -185,5 +204,45 @@ mod test {
         let result = closest_resolution(size, target);
 
         assert_eq!(result, Dimensions::new(11, 9));
+    }
+
+    #[test]
+    fn source_and_target_both_landscape() {
+        let source_dims = Dimensions::new(750, 500);
+        let target_ar = 2.0 / 1.0;
+
+        let result = fit_in_aspect_ratio(&source_dims, target_ar);
+
+        assert_eq!(result, Dimensions::new(750, 375));
+    }
+
+    #[test]
+    fn source_and_target_both_portrait() {
+        let source_dims = Dimensions::new(500, 750);
+        let target_ar = 1.0 / 2.0;
+
+        let result = fit_in_aspect_ratio(&source_dims, target_ar);
+
+        assert_eq!(result, Dimensions::new(375, 750));
+    }
+
+    #[test]
+    fn source_is_landscape_and_target_is_portrait() {
+        let source_dims = Dimensions::new(400, 300);
+        let target_ar = 3.0 / 4.0;
+
+        let result = fit_in_aspect_ratio(&source_dims, target_ar);
+
+        assert_eq!(result, Dimensions::new(225, 300));
+    }
+
+    #[test]
+    fn source_is_portrait_and_target_is_landscape() {
+        let source_dims = Dimensions::new(300, 400);
+        let target_ar = 4.0 / 3.0;
+
+        let result = fit_in_aspect_ratio(&source_dims, target_ar);
+
+        assert_eq!(result, Dimensions::new(300, 225));
     }
 }
