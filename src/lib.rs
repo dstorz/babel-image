@@ -6,18 +6,32 @@ pub mod resolution;
 
 pub use inverse::image_to_text;
 
-const DEFAULT_ASPECT_RATIO: f32 = 8.5 / 11.0;
 const COLOR_FALLBACK: Rgb<u8> = Rgb([0_u8, 0_u8, 0_u8]);
 const NORMALIZED_CHAR_FALLBACK: f32 = 0.0;
 
-pub fn write_to_png(
-    blurb: String,
-    resolution: Option<resolution::Dimensions>,
-) -> Result<(), Box<dyn Error>> {
-    // Use given resolution or the closest fit to the default aspect ratio
-    let resolution::Dimensions { width, height } = resolution.unwrap_or(
-        resolution::closest_resolution(blurb.trim().chars().count() as u32, DEFAULT_ASPECT_RATIO),
-    );
+// TODO: I can't shake the feeling I'm using "Resolution" wrong all over this app. Resolution is like how many pixels fit into a given physical size (ie. a monitor screen)
+pub enum Resolution {
+    /// Page
+    Default,
+    /// 80 x 40, 1:1 with a page
+    Page,
+    /// Picks a resolution that most closely matches the given aspect ratio
+    Fit(f32),
+    /// Feed in whatever
+    Custom(resolution::Dimensions),
+}
+
+pub fn write_to_png(blurb: String, res: Resolution) -> Result<(), Box<dyn Error>> {
+    // NOTE: A mismatched resolution will truncate or fill extra pixels with black.
+    let resolution::Dimensions { width, height } = match res {
+        Resolution::Page | Resolution::Default => resolution::CANON_DIMENSIONS,
+        Resolution::Fit(aspect_ratio) => resolution::closest_resolution(
+            blurb.trim().replace('\n', "").chars().count() as u32,
+            aspect_ratio,
+        ),
+        Resolution::Custom(dims) => dims,
+    };
+
     let mut image = ImageBuffer::new(width, height);
 
     // MAYBE: Seems like a candidate for optimization, joining these two iterators

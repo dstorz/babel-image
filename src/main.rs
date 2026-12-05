@@ -50,7 +50,10 @@ fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(path) = file_path.text_file_path {
         let mut data = String::new();
         std::fs::File::open(path)?.read_to_string(&mut data)?;
-        babel_image::write_to_png(data, None)?;
+        babel_image::write_to_png(
+            data,
+            babel_image::Resolution::Custom(babel_image::resolution::Dimensions::new(800, 1000)),
+        )?;
     } else {
         let path = file_path.image_file_path.unwrap();
         let text = babel_image::image_to_text(&path)?;

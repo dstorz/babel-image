@@ -10,10 +10,13 @@ This is a remake a previous project in Python, now in Rust, as a learning exerci
 
 [ ] accept a url and make the image
 [ ] play with color mapping
+[ ] warn when image won't fit the given resolution
+      (maybe require a flag to bypass)
+
 
 ## Bugs
 
-[ ] Remove \n's from between lines
+[x]  Remove \n's from between lines
 
 ## Notes
 
