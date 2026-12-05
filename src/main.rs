@@ -54,7 +54,7 @@ fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
     } else {
         let path = file_path.image_file_path.unwrap();
         let text = babel_image::image_to_text(&path)?;
-        println!("{text}")
+        println!("{text}");
     }
 
     Ok(())

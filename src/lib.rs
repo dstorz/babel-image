@@ -21,7 +21,7 @@ pub fn write_to_png(
     let mut image = ImageBuffer::new(width, height);
 
     // MAYBE: Seems like a candidate for optimization, joining these two iterators
-    let colors: Vec<Rgb<u8>> = blurb.trim().chars().map(|c| convert(c)).collect();
+    let colors: Vec<Rgb<u8>> = chars_to_colors(blurb);
 
     // write pixels to image
     for (x, y, pixel) in image.enumerate_pixels_mut() {
@@ -33,6 +33,14 @@ pub fn write_to_png(
     image.save("output.png")?;
 
     Ok(())
+}
+
+fn chars_to_colors(text: String) -> Vec<Rgb<u8>> {
+    text.trim()
+        .replace('\n', "")
+        .chars()
+        .map(|c| convert(c))
+        .collect()
 }
 
 /**
@@ -166,5 +174,14 @@ mod test {
         let result = normalize_char('H');
 
         assert_eq!(result, NORMALIZED_CHAR_FALLBACK);
+    }
+
+    #[test]
+    fn removes_inner_newlines() {
+        let input = String::from("abcd\nefgh\nijkl\n");
+
+        let result = chars_to_colors(input);
+
+        assert_eq!(result.len(), 12);
     }
 }
