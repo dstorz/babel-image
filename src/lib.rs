@@ -10,6 +10,7 @@ const COLOR_FALLBACK: Rgb<u8> = Rgb([0_u8, 0_u8, 0_u8]);
 const NORMALIZED_CHAR_FALLBACK: f32 = 0.0;
 
 // TODO: I can't shake the feeling I'm using "Resolution" wrong all over this app. Resolution is like how many pixels fit into a given physical size (ie. a monitor screen)
+#[derive(Debug)]
 pub enum Resolution {
     /// Page
     Default,
