@@ -4,6 +4,8 @@ use std::error::Error;
 pub mod inverse;
 pub mod resolution;
 
+pub use inverse::image_to_text;
+
 const DEFAULT_ASPECT_RATIO: f32 = 8.5 / 11.0;
 const COLOR_FALLBACK: Rgb<u8> = Rgb([0_u8, 0_u8, 0_u8]);
 const NORMALIZED_CHAR_FALLBACK: f32 = 0.0;

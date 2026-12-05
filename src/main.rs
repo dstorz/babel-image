@@ -1,18 +1,30 @@
-use clap::Parser;
+use clap::{Args, Parser};
 use std::io::prelude::*;
 
 /// Convert text from the Library of Babel to an image
 #[derive(Debug, Parser)]
 #[command(version, about)]
 struct Config {
-    /// Text file to create the image from
-    filename: String,
+    #[command(flatten)]
+    file_path: InputFile,
     // MAYBE: more options
     // resolution
     // portrait vs landscape
     // url to LoB page/book
     // pick color mapping strategy
     // helper flag that opens the Library
+}
+
+#[derive(Debug, Args)]
+#[group(required = true, multiple = false)]
+struct InputFile {
+    /// Text file to create an image
+    #[arg(short, long)]
+    text_file_path: Option<String>,
+
+    /// Image file to convert to text
+    #[arg(short, long)]
+    image_file_path: Option<String>,
 }
 
 fn main() {
@@ -33,13 +45,17 @@ fn debug() {
 
 fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
     // struct destructuring, for convenience
-    let Config { filename, .. } = config;
+    let Config { file_path, .. } = config;
 
-    // read in blurb
-    let mut blurb = String::new();
-    std::fs::File::open(filename)?.read_to_string(&mut blurb)?;
-
-    babel_image::write_to_png(blurb, None)?;
+    if let Some(path) = file_path.text_file_path {
+        let mut data = String::new();
+        std::fs::File::open(path)?.read_to_string(&mut data)?;
+        babel_image::write_to_png(data, None)?;
+    } else {
+        let path = file_path.image_file_path.unwrap();
+        let text = babel_image::image_to_text(&path)?;
+        println!("{text}")
+    }
 
     Ok(())
 }

@@ -11,12 +11,13 @@ This is a remake a previous project in Python, now in Rust, as a learning exerci
 [ ] accept a url and make the image
 [ ] play with color mapping
 
-### Farther out
+## Bugs
 
-[ ] reverse: take an image and convert back to text
+[ ] Remove \n's from between lines
 
 ## Notes
 
 ### Passed Milestones
 
 [x] Can make an image from any length input, including a whole book.
+[x] reverse: take an image and convert back to text

@@ -35,11 +35,6 @@ pub fn image_to_text(filepath: &str) -> Result<String, Box<dyn Error>> {
 
     let text: String = img.pixels().map(pixel_to_char).collect();
 
-    //temp
-    println!("{text}");
-    use super::write_to_png;
-    write_to_png(text.clone(), Some(CANON_DIMENSIONS))?;
-
     Ok(text)
 }
 
