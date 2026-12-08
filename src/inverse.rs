@@ -28,11 +28,10 @@ pub fn image_to_text(filepath: &str) -> Result<String, Box<dyn Error>> {
     img = center_crop(&mut img);
     img = resize(&mut img);
 
-    // map pixels to chars
-    let Some(img) = img.as_rgb8() else {
-        return Err("Could not convert image to rgb8".into());
-    };
+    // convert to our color space (rgb8)
+    let img = img.into_rgb8();
 
+    // map pixels to chars
     let text: String = img.pixels().map(pixel_to_char).collect();
 
     Ok(text)
@@ -104,6 +103,8 @@ fn resize(img: &mut DynamicImage) -> DynamicImage {
 mod test {
     use super::*;
 
+    const TEST_IMAGE_PATH: &str = "test_files/test.png";
+
     #[test]
     fn value_of_pixel() {
         let result = px_value(&Rgb([0, 0, 1]));
@@ -128,11 +129,11 @@ mod test {
     #[test]
     #[ignore] // takes a few seconds
     fn can_turn_image_into_text() {
-        let result = image_to_text("grand_rapids.jpg");
+        let result = image_to_text(TEST_IMAGE_PATH);
 
         let result = result.unwrap();
 
-        assert!(result.starts_with('c'));
+        assert!(result.starts_with('u'));
         assert_eq!(result.chars().count(), 80 * 40);
     }
 
@@ -147,20 +148,20 @@ mod test {
 
     #[test]
     fn center_crop_image() {
-        let mut image = ImageReader::open("grand_rapids.jpg")
+        let mut image = ImageReader::open(TEST_IMAGE_PATH)
             .expect("")
             .decode()
             .expect("");
 
         let result = center_crop(&mut image);
 
-        assert_eq!(result.width(), 750);
-        assert_eq!(result.height(), 375);
+        assert_eq!(result.width(), 295);
+        assert_eq!(result.height(), 147);
     }
 
     #[test]
     fn resize_to_canon() {
-        let mut image = ImageReader::open("grand_rapids.jpg")
+        let mut image = ImageReader::open(TEST_IMAGE_PATH)
             .expect("")
             .decode()
             .expect("");
