@@ -133,7 +133,7 @@ fn normalize_char(c: char) -> f32 {
     // , = 44
     // . = 46
     // a-z = 97-122
-    const MAX_CHAR_RANGE: f32 = 28.0;
+    const MAX_CHAR_VALUE: f32 = 28.0;
     let mut value = u32::from(c) as f32;
     // bring 'a' to 3, which pushes punctuation into negative
     value -= 94.0;
@@ -146,7 +146,7 @@ fn normalize_char(c: char) -> f32 {
         _ => NORMALIZED_CHAR_FALLBACK,
     };
 
-    value / MAX_CHAR_RANGE
+    value / MAX_CHAR_VALUE
 }
 
 #[cfg(test)]

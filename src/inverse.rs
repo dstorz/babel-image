@@ -55,12 +55,11 @@ fn pixel_to_char(px: &Rgb<u8>) -> char {
     let mut map = &color_map[..];
 
     // Binary search to find the closest match
-    // (returns via break)
     loop {
         let n = map.len() / 2;
         let (c, _, value) = map[n];
         if target_value == value {
-            break c;
+            return c;
         } else if map.len() <= 3 {
             let mut out = c;
             let mut shortest_distance = u32::MAX;
@@ -71,7 +70,7 @@ fn pixel_to_char(px: &Rgb<u8>) -> char {
                     out = *c;
                 }
             }
-            break out;
+            return out;
         } else if target_value < value {
             map = &map[0..n];
         } else {
