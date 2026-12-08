@@ -83,8 +83,6 @@ fn pick_closest(candidates: &mut Vec<Dimensions>, target_aspect_ratio: f32) -> O
         dist_a.total_cmp(&dist_b)
     });
 
-    dbg!(&candidates);
-
     let winner = candidates.first().expect("should have a first element");
     let margin = dist_from_ratio(winner, target_aspect_ratio) / target_aspect_ratio;
 

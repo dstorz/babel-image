@@ -10,11 +10,6 @@ struct Config {
 
     #[command(flatten)]
     resolution: Option<OutputResolution>,
-    // MAYBE: more options
-    // portrait vs landscape
-    // url to LoB page/book
-    // pick color mapping strategy
-    // helper flag that opens the Library
 }
 
 #[derive(Debug, Args)]
@@ -39,19 +34,12 @@ struct OutputResolution {
     size: Option<String>,
 }
 fn main() {
-    debug();
     let config = Config::parse();
 
     if let Err(e) = run(config) {
-        println!("Application Error: {e}");
+        eprintln!("Application Error: {e}");
         std::process::exit(1);
     }
-}
-
-fn debug() {
-    use babel_image::resolution::closest_resolution;
-
-    dbg!(closest_resolution(1200, 4.0 / 3.0));
 }
 
 fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
