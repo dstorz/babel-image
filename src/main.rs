@@ -27,10 +27,18 @@ struct InputFile {
 #[derive(Debug, Args)]
 #[group(required = false, multiple = false)]
 struct OutputResolution {
-    #[arg(short, long, help = "Give aspect ratio in the format `W:H`")]
+    #[arg(
+        short,
+        long,
+        help = "Only for text -> image mode. Give aspect ratio in the format `W:H`"
+    )]
     fit: Option<String>,
 
-    #[arg(short, long, help = "Give dimensions in the format `WxH`")]
+    #[arg(
+        short,
+        long,
+        help = "Only for text -> image mode. Give dimensions in the format `WxH`"
+    )]
     size: Option<String>,
 }
 fn main() {
